@@ -95,7 +95,7 @@ label,.lbl{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 .fsel{display:flex;align-items:center;gap:10px;width:100%;height:58px;border:1.5px solid var(--line);background:var(--pan);border-radius:14px;padding:0 12px;cursor:pointer;text-align:left}
 .fsel .grow{min-width:0}
 .fsel .chv{color:var(--mut);font-size:20px}
-.sec{font-weight:600;font-size:14px;color:var(--mut);margin:14px 2px 4px;display:flex;align-items:center;gap:8px}
+.sec{font-weight:600;font-size:14px;color:var(--mut);margin:14px 2px 4px;display:flex;align-items:center;gap:8px}.sec svg{width:18px;height:18px;flex:none;fill:currentColor}
 .mrow{display:flex;align-items:center;gap:10px;width:100%;height:62px;background:var(--pan);border:0;border-radius:20px;padding:0 12px 0 11px;cursor:pointer;text-align:left;margin-top:8px;box-shadow:light-dark(0 1px 3px #0f2a3014,none)}
 .mrow.open{border-radius:20px 20px 0 0;box-shadow:none}
 .mrow .nm{flex:1;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -274,7 +274,8 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const MON=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];
 const ZI=['duminică','luni','marți','miercuri','joi','vineri','sâmbătă'];
 const nf=new Intl.NumberFormat('ro-RO',{maximumFractionDigits:0});
-const fmt=n=>S?.cfg.mask?'•••• lei':nf.format(Math.round(+n||0))+' lei';
+const r2=n=>Math.round((+n||0)*100)/100,nf2=new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}),nfx=n=>Number.isInteger(n)?nf.format(n):nf2.format(n);
+const fmt=n=>S?.cfg.mask?'•••• lei':nf.format(Math.round(+n||0))+' lei',fmtD=n=>S?.cfg.mask?'•••• lei':nfx(r2(n))+' lei';
 const fmtS=n=>S?.cfg.mask?'•••• lei':(n>0?'+':n<0?'−':'')+nf.format(Math.abs(Math.round(+n||0)))+' lei';
 const short=n=>S?.cfg.mask?'••••':Math.abs(n)>=1000?(n/1000).toFixed(1).replace('.',',')+'k':nf.format(Math.round(n));
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -513,7 +514,7 @@ function list(k){
 }
 function lineRow(i){const[s,cl]=status(i),p=paid(i),inc=i.kind==='inc',st=cl==='part'?s+' · rămas '+fmt(i.plan-p):cl==='over'&&i.plan?(inc?s:'Depășit cu '+fmt(p-i.plan)):s;
   return`<button class="line" data-a="line" data-id="${i.id}">${ico(cat(i.cat),'s')}<span class="nm"><b>${esc(lname(i))}${i.rec?' <span class="sub" title="Recurentă">↻</span>':''}</b><small><span class="c-${cl}">${st}</span>${i.note?' · '+esc(i.note):''}</small></span><span class="am">${fmt(p)}<small>din ${fmt(i.plan)}</small></span></button>`}
-function txRow(t){const l=t.line&&item(t.line),c=cat(tcat(t));return`<div class="txl click" data-a="td" data-id="${t.id}">${tcat(t)?ico(c):QICO()}<div class="grow"><b style="font-weight:600">${l?esc(lname(l)):tcat(t)?esc(c.name):'Neîncadrată'}</b><small>${esc(meth(t.method))}${l?' · '+esc(top(l.cat).name):''}</small>${(t.tags||[]).map(g=>`<span class="tagc">${esc(tagN(g))}</span>`).join('')}${t.note?`<small>${esc(t.note)}</small>`:''}</div><b class="${t.kind==='inc'?'pos':''}">${t.kind==='inc'?'+':''}${fmt(t.amt)}</b></div>`}
+function txRow(t){const l=t.line&&item(t.line),c=cat(tcat(t));return`<div class="txl click" data-a="td" data-id="${t.id}">${tcat(t)?ico(c):QICO()}<div class="grow"><b style="font-weight:600">${l?esc(lname(l)):tcat(t)?esc(c.name):'Neîncadrată'}</b><small>${esc(meth(t.method))}${l?' · '+esc(top(l.cat).name):''}</small>${(t.tags||[]).map(g=>`<span class="tagc">${esc(tagN(g))}</span>`).join('')}${t.note?`<small>${esc(t.note)}</small>`:''}</div><b class="${t.kind==='inc'?'pos':''}">${t.kind==='inc'?'+':''}${fmtD(t.amt)}</b></div>`}
 function grouped(txs){const days=[...new Set(txs.map(t=>t.date))].sort().reverse();return days.map(d=>`<div class="dhead">${dlong(d)}</div><div class="card" style="padding:4px 14px">${txs.filter(t=>t.date===d).map(txRow).join('')}</div>`).join('')}
 function catView(){
   const m=cat(curCat),f=fam(m.id),r=curRange(),its=S.items.filter(i=>viewKeys().includes(i.per)&&f.includes(i.cat));
@@ -608,7 +609,7 @@ function drawQX(){
 }
 function openTD(id){const t=S.tx.find(x=>x.id===id);if(!t)return closeSheet();const l=t.line&&item(t.line),c=cat(tcat(t));
   openSheet(`<div class="shd"><div><h2>Detalii tranzacție</h2></div><button class="ibtn sm" data-a="qxedit" data-id="${t.id}" aria-label="Editează">${TI('u-edit')}</button><button class="x" data-a="close" aria-label="Închide">✕</button></div>
-  <div class="card"><div class="fld"><span>Suma</span><b style="font-size:24px">${t.kind==='inc'?'+':''}${fmt(t.amt)}</b></div>
+  <div class="card"><div class="fld"><span>Suma</span><b style="font-size:24px">${t.kind==='inc'?'+':''}${fmtD(t.amt)}</b></div>
   <div class="fld"><span>Cont / metodă</span>${esc(meth(t.method))}</div>
   <div class="fld"><span>Categorie</span><div class="row" style="margin-top:4px">${tcat(t)?ico(c,'s'):QICO('s')} ${tcat(t)?esc(top(c.id).name)+(c.parent?' › '+esc(c.name):''):'Neîncadrată'}</div></div>
   <div class="fld"><span>${t.kind==='inc'?'Venit planificat':'Cheltuială'}</span>${l?`<button class="btn sm" style="margin-top:4px" data-a="line" data-id="${l.id}">${esc(lname(l))} · ${status(l)[0]}</button>`:'<button class="btn sm acc" style="margin-top:4px" data-a="qxedit" data-id="'+t.id+'">Încadrează acum</button>'}</div>
@@ -727,7 +728,7 @@ function openRem(id){const x=S.rem.find(r=>r.id===id)||{};
   ${id?`<button class="btn dng" style="width:100%" data-a="remdel" data-id="${id}">Șterge</button>`:''}`)}
 function openBell(){const d=dueRem();
   openSheet(`<div class="shd"><div><h2>Notificări</h2><div class="sub">Tranzacții de încadrat și remindere apropiate</div></div><button class="x" data-a="close" aria-label="Închide">✕</button></div>
-  ${unassigned().length?`<div class="sec">${TI('help-circle')} De încadrat (${unassigned().length})</div><div class="card" style="padding:4px 14px">${unassigned().sort((a,b)=>a.date<b.date?1:-1).map(t=>`<div class="txl click" data-a="qxedit" data-id="${t.id}">${QICO('s')}<div class="grow"><span class="ell">${esc(t.note||meth(t.method))}</span><small>${dsh(t.date)} · ${esc(meth(t.method))}</small></div><b>${fmt(t.amt)}</b></div>`).join('')}</div>`:''}
+  ${unassigned().length?`<div class="sec">${TI('help-circle')} De încadrat (${unassigned().length})</div><div class="card" style="padding:4px 14px">${unassigned().sort((a,b)=>a.date<b.date?1:-1).map(t=>`<div class="txl click" data-a="qxedit" data-id="${t.id}">${QICO('s')}<div class="grow"><span class="ell">${esc(t.note||meth(t.method))}</span><small>${dsh(t.date)} · ${esc(meth(t.method))}</small></div><b>${fmtD(t.amt)}</b></div>`).join('')}</div>`:''}
   <div class="sec">${TI('alarm')} Remindere</div><div class="card" style="padding:4px 14px">${d.map(x=>`<div class="txl"><div class="grow click" data-a="remedit" data-id="${x.id}"><span>${esc(x.title)}</span><small class="${x.date<today()?'neg':''}">${dlong(x.date)}, ${x.time}</small></div><button class="btn sm" data-a="remsnooze" data-id="${x.id}">+1 zi</button><button class="btn sm pri" data-a="remdone" data-id="${x.id}">Gata</button></div>`).join('')||'<div class="empty">Nimic urgent.</div>'}</div>
   <div class="row"><button class="btn grow" data-a="nav" data-v="rem">Toate reminderele</button><button class="btn acc grow" data-a="remnew">＋ Reminder</button></div>`)}
 function openPer(){const r=curRange();
@@ -750,7 +751,8 @@ function setView(){const c=S.cfg;
   <button class="btn sm" style="margin-top:10px" data-a="lock">Blochează acum</button></div>
   <h3>Scurtătură pentru tranzacții</h3><div class="card"><div class="sub">În aplicația instalată: apăsare lungă pe iconiță → „Tranzacție nouă”. Linkul cu <b>#adauga</b> deschide direct introducerea rapidă; îl poate folosi și o regulă MacroDroid pornită de notificarea ING.</div><button class="btn sm" style="margin-top:10px" data-a="hashtest">Testează scurtătura</button></div>
   <h3>Sincronizare Google</h3>${syncCard()}
-  <h3>Date</h3><div class="card"><div class="sub" style="margin-bottom:10px">Șterge datele de pe acest telefon. Dacă sincronizarea e activă, la următoarea sincronizare se trimite și în Google Sheet.</div><button class="btn dng" data-a="reset">Șterge toate datele</button></div>`}
+  <h3>Date</h3><div class="card"><div class="sub" style="margin-bottom:10px">Șterge datele de pe acest telefon. Dacă sincronizarea e activă, la următoarea sincronizare se trimite și în Google Sheet.</div><button class="btn dng" data-a="reset">Șterge toate datele</button></div>
+  <h3>Import</h3><div class="card"><div class="sub" style="margin-bottom:10px">Adaugă date dintr-un fișier de import (.json). Ce există deja nu se dublează.</div><button class="btn" data-a="impopen">Importă din fișier</button><input type="file" id="impf" accept=".json,application/json" hidden><div class="sub" id="impmsg" style="margin-top:8px"></div></div>`}
 
 /* Meniu lateral */
 const DM=[['home','Acasă','home'],['rep','Grafice','chart-pie'],['inbox','De încadrat','help-circle'],['cats','Categorii','category'],['rec','Recurente','repeat'],['nom','Nomenclatoare','list-details'],['rem','Remindere','alarm'],['set','Setări','settings']];
@@ -853,7 +855,7 @@ const ACT={
   widgets:()=>openWidgets(),
   word:a=>{const order=wOrder(),i=order.indexOf(a.dataset.w),j=i+(+a.dataset.d);if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];S.cfg.order=order;S.cfg.widgets=order.filter(x=>S.cfg.widgets.includes(x));save();render();openWidgets()},
   theme:a=>{S.cfg.theme=a.dataset.k;apply();save();render()},
-  synow:()=>SY.pull(),syoff:a=>confirm2(a,()=>{SY.off();render()}),sytake:()=>SY.take(),sykeep:()=>SY.keep(),
+  impopen:()=>$('#impf').click(),synow:()=>SY.pull(),syoff:a=>confirm2(a,()=>{SY.off();render()}),sytake:()=>SY.take(),sykeep:()=>SY.keep(),
   pintog:()=>{if(!S.cfg.pinOn&&!/^\d{4}$/.test(S.cfg.pin||'')){const i=$('[name=pin]');if(i){i.focus();i.placeholder='Alege întâi un PIN (4 cifre)'}return}S.cfg.pinOn=!S.cfg.pinOn;save();render()},
   lock:()=>showLock(),
   hashtest:()=>{location.hash='adauga'},
@@ -952,24 +954,43 @@ const SY=(()=>{const CK='buget-sync',MK='buget-meta';
   async function pull(){if(!on()||busy)return;busy=true;setSt('Se verifică…');
     try{const j=await call({action:'get',rev:meta.rev||''});busy=false;
       if(j.empty){meta.rev='';return push(true)}
-      if(j.same){stamp();setSt('Sincronizat '+hm());if(meta.dirty)push();return}
+      if(j.same){stamp();setSt('Sincronizat '+hm());if(meta.dirty)await push();inbox();return}
       if(meta.dirty)return conflict(j);
       take(j)}
     catch(e){busy=false;setSt('Offline – datele sunt salvate pe telefon')}}
-  function take(j){S=j.data;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}meta.rev=j.rev;meta.dirty=false;stamp();P=curKey();VR=null;apply();render();setSt('Sincronizat '+hm())}
+  function take(j){S=j.data;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}meta.rev=j.rev;meta.dirty=false;stamp();P=curKey();VR=null;apply();render();setSt('Sincronizat '+hm());inbox()}
   let CJ=null;function conflict(j){CJ=j;openSheet(`<div class="shd"><div><h2>Date diferite</h2><div class="sub">Datele din Google Sheet au fost modificate de pe alt dispozitiv, iar pe acest telefon ai modificări nesincronizate.</div></div></div>
     <button class="btn acc big" data-a="sytake">Folosește datele din Google Sheet</button><div class="tlinks" style="justify-content:center"><button class="tlink d" data-a="sykeep">Păstrează datele de pe acest telefon</button></div>`)}
   const hm=()=>new Date().toTimeString().slice(0,5);
+  let inb=false;
+  async function inbox(){if(!on()||inb)return;inb=true;
+    try{const j=await call({action:'inbox'});const it=j.items||[];if(!it.length){inb=false;return}
+      let n=0;it.forEach(x=>{const t=parseING(x);if(t&&!S.tx.some(y=>y.id===t.id)){S.tx.push(t);n++}});
+      save();render();await call({action:'ack',ids:it.map(x=>x.id)});
+      if(n)setSt(`${n} plăți noi din notificările ING`)}
+    catch(e){}inb=false}
   return{on,pull,push,
     dirty(){meta.dirty=true;p(MK,meta);if(!on())return;clearTimeout(tm);tm=setTimeout(()=>push(),2500)},
     take(){closeSheet();if(CJ&&CJ.data)take(CJ);else pull()},keep(){closeSheet();push(true)},
     async connect(url,key){cfg={url:url.trim(),key:key.trim()};setSt('Se conectează…');
       try{const j=await call({action:'get',rev:''});p(CK,cfg);
-        if(j.empty){await push(true);return 'Conectat. Datele de pe telefon au fost trimise în Google Sheet.'}
+        if(j.empty){await push(true);inbox();return 'Conectat. Datele de pe telefon au fost trimise în Google Sheet.'}
         take(j);return 'Conectat. Am preluat datele din Google Sheet.'}
       catch(e){cfg=g(CK);return 'Nu s-a putut conecta: '+(e.message==='cheie'?'cheia nu e corectă.':'verifică adresa și conexiunea.')}},
     off(){cfg={};p(CK,cfg);setSt('')},
     get st(){return st},get last(){return meta.last},get url(){return cfg.url||''}}})();
+function parseING(x){const s=String(x.text||'').replace(/\s+/g,' ').trim();
+  const num=v=>{v=String(v);if(v.includes(',')&&v.includes('.'))v=v.replace(/,/g,'');else v=v.replace(',','.');return Math.round(parseFloat(v)*100)/100};
+  const dm=s.match(/(\d{2})-(\d{2})-(\d{4})/),date=dm?`${dm[3]}-${dm[2]}-${dm[1]}`:(x.time||today()).slice(0,10);
+  let h=0;for(const c of String(x.id))h=(h*31+c.charCodeAt(0))|0;const id='ing'+(h>>>0).toString(36);
+  let m=S.methods.find(q=>q.id==='m2')||S.methods.find(q=>/ING/i.test(q.name));if(!m){m={id:'ming',name:'Card ING'};S.methods.push(m)}
+  const T=(kind,amt,note)=>({id,kind,date,amt,method:m.id,note,tags:[],line:'',cat:'',created:(x.time||date+'T12:00').replace(' ','T'),src:'ing',raw:s});
+  let r=s.match(/autorizat tranzac\w* de ([\d.,]+) ?([A-Z]{3})? la (.+?) din contul/i);
+  if(r)return T('exp',num(r[1]),r[3].trim()+(r[2]&&r[2]!=='RON'?` (${r[2]})`:''));
+  r=s.match(/Suma ([\d.,]+) ?([A-Z]{3})? a fost (credit|debit)\w*/i);
+  if(r){if(/transfer intern/i.test(s)||/credit/i.test(r[3]))return null;const inc=false;
+    const who=(s.match(/ - (.+?)(?:\. Sold|$)/)||[])[1]||(inc?'Încasare ING':'Plată ING');return T(inc?'inc':'exp',num(r[1]),who.trim())}
+  return T('exp',0,'Notificare ING necitită: '+s.slice(0,120))}
 function syncCard(){const on=SY.on();return`<div class="card">${on?`<div class="kv"><span>Stare</span><b id="systat">${esc(SY.st||(SY.last?'Ultima sincronizare '+dlong(SY.last.slice(0,10))+', '+new Date(SY.last).toTimeString().slice(0,5):'—'))}</b></div>
   <div class="tlinks"><button class="tlink" data-a="synow">Sincronizează acum</button><button class="tlink d" data-a="syoff">Deconectează</button></div>`:
   `<div class="sub">Introdu adresa scriptului din Google Sheet și cheia secretă alese la instalare.</div>
@@ -978,6 +999,21 @@ function syncCard(){const on=SY.on();return`<div class="card">${on?`<div class="
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')SY.pull()});
 window.addEventListener('online',()=>SY.pull());
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* Import din fișier (ex.: Money Manager convertit) */
+function importData(d){
+  if(!d||d.format!=='buget-import'||!Array.isArray(d.items))throw new Error('Fișierul nu e un import valid.');
+  const has=(a,id)=>a.some(x=>x.id===id);let nc=0,ni=0,nt=0;
+  let ord=Math.max(0,...S.cats.map(c=>c.ord||0));
+  (d.cats||[]).forEach(c=>{if(!has(S.cats,c.id)){S.cats.push({...c,ord:++ord});nc++}});
+  (d.methods||[]).forEach(m=>{if(!has(S.methods,m.id))S.methods.push(m)});
+  const tagId=n=>{let t=S.tags.find(x=>x.name===n);if(!t){t={id:uid(),name:n};S.tags.push(t)}return t.id};
+  (d.tags||[]).forEach(tagId);
+  d.items.forEach(i=>{if(!has(S.items,i.id)&&cat(i.cat)){S.items.push(i);ni++}});
+  (d.tx||[]).forEach(t=>{if(!has(S.tx,t.id)&&has(S.items,t.line)){S.tx.push({...t,tags:(t.tags||[]).map(tagId)});nt++}});
+  save();render();return`Import reușit: ${ni} cheltuieli/venituri, ${nt} plăți, ${nc} categorii noi.`}
+document.addEventListener('change',e=>{if(e.target.id!=='impf')return;const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{let m;try{m=importData(JSON.parse(t))}catch(err){m='Eroare: '+err.message}const o=$('#impmsg');if(o)o.textContent=m;else alert(m)});e.target.value=''});
 
 function checkHash(){if(locked)return;const h=location.hash.slice(1);if(/^adauga(-\d+)?$/.test(h)){const m=h.match(/-(\d+)$/);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}openQX({kind:'exp',amt:m?String(+m[1]/100).replace('.',','):''})}}
 window.addEventListener('hashchange',checkHash);
