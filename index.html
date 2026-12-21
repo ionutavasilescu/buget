@@ -314,7 +314,7 @@ const QICO=sz=>`<span class="ic q${sz?' '+sz:''}" aria-hidden="true">${TI('help-
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 const LOGO='<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="#ff7a59"/><path d="M11 29V20M17 29V14M23 29v-7M29 29V11" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>';
 const EYE='<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',EYEX='<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
-const KEY='buget-date-v1',APPV='21.12.2026 · import cu verificare';
+const KEY='buget-date-v1',APPV='21.12.2026 · încadrare pe categorie';
 const pk=(y,m)=>`${y}-${String(m).padStart(2,'0')}`;
 const shift=(k,n)=>{let[y,m]=k.split('-').map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return pk(y,m)};
 const keyFor=(t,day)=>{let y=t.getFullYear(),m=t.getMonth()+1;if(t.getDate()<day){m--;if(!m){m=12;y--}}return pk(y,m)};
@@ -581,7 +581,7 @@ function drawFC(){const k=FC.kind;
 /* Tranzacție rapidă + încadrare */
 function openQX(o={}){
   const t=o.id?S.tx.find(x=>x.id===o.id):null,src=o.copy?S.tx.find(x=>x.id===o.copy):null,b=t||src;
-  QX={id:t?.id||'',kind:b?.kind||o.kind||'exp',amt:b?String(b.amt):(o.amt||''),date:t?t.date:today(),method:b?.method||S.cfg.lastM||'m2',line:b?.line||o.line||'',cover:'',note:b?.note||'',tags:b?[...(b.tags||[])]:[],q:'',newtag:false,showAll:false};
+  const pc=b&&!b.line&&b.cat?b.cat:'';QX={pcat:pc,pmain:pc?top(pc).id:'',more:false,id:t?.id||'',kind:b?.kind||o.kind||'exp',amt:b?String(b.amt):(o.amt||''),date:t?t.date:today(),method:b?.method||S.cfg.lastM||'m2',line:b?.line||o.line||'',cover:'',note:b?.note||'',tags:b?[...(b.tags||[])]:[],q:'',newtag:false,showAll:false};
   const l=QX.line&&item(QX.line);if(l)QX.cover=l.closed?'full':'part';
   NAV=[drawQX];drawQX();
 }
@@ -602,10 +602,11 @@ function drawQX(){
   <label>Data</label><div class="row"><button type="button" class="dchip${ds==='t'?' on':''}" data-a="qxdate" data-v="${today()}">${dsh(today())}<small>azi</small></button>${recent?`<button type="button" class="dchip${ds==='l'?' on':''}" data-a="qxdate" data-v="${recent}">${dsh(recent)}<small>ultima</small></button>`:''}<input type="date" name="date" value="${QX.date}" style="flex:1;${ds==='s'?'border-color:var(--pos);border-width:2px':''}" aria-label="Alege data"></div>
   <label>Cont / metodă</label>${selAdd('method','meth',QX.method)}
   <div class="sec" style="justify-content:space-between"><span>Încadrare</span><span style="font-weight:400">${perLbl(per)}</span></div>
-  <button type="button" class="opt${!QX.line?' on':''}" data-a="qxline" data-id="">${QICO('s')}<div class="grow">Neîncadrată<small>O încadrez mai târziu</small></div></button>
+  <button type="button" class="opt${!QX.line&&!QX.pcat?' on':''}" data-a="qxline" data-id="">${QICO('s')}<div class="grow">Neîncadrată<small>O încadrez mai târziu</small></div></button>
   <input type="search" id="qxq" placeholder="Caută cheltuiala sau categoria" value="${esc(QX.q)}" style="margin-top:8px" aria-label="Caută cheltuiala">
-  <div class="olist">${openL.map(opt).join('')||'<div class="empty">Nicio cheltuială deschisă.</div>'}${closedL.length?(QX.showAll?closedL.map(opt).join(''):`<button type="button" class="btn sm" style="margin-top:6px" data-a="qxall">Arată și cele achitate (${closedL.length})</button>`):''}</div>
+  <div class="olist">${openL.map(opt).join('')||`<div class="empty">${k==='inc'?'Niciun venit planificat deschis.':'Nicio cheltuială planificată deschisă.'}</div>`}${closedL.length?(QX.showAll?closedL.map(opt).join(''):`<button type="button" class="btn sm" style="margin-top:6px" data-a="qxall">Arată și cele achitate (${closedL.length})</button>`):''}</div>
   <button type="button" class="chip add" style="margin-top:8px" data-a="fcnew" data-k="${k}" data-from="qx">＋ ${k==='inc'?'Venit nou':'Cheltuială nouă'}</button>
+  <div class="lbl">Sau direct într-o categorie, fără plan${QX.pcat?` · <b style="color:var(--ink)">${esc(cat(QX.pcat).name)}</b>`:''}</div>${catGrid(QX,k,QX.pmain,QX.pcat,'qxpm','qxpc')}
   ${sel?`<div class="lbl">Cât acoperă din „${esc(lname(sel))}”</div><div class="seg"><button type="button" class="${QX.cover==='full'?'on':''}" data-a="qxcov" data-v="full">Integral</button><button type="button" class="${QX.cover==='part'?'on':''}" data-a="qxcov" data-v="part">Parțial</button></div>
   <div class="sub" style="margin-top:6px">${QX.cover==='full'?(amt<rem?`Se închide; ${fmt(rem-amt)} rămân neconsumați.`:amt>rem?`Se închide, cu ${fmt(amt-rem)} peste.`:'Se închide.'):`Rămân de ${k==='inc'?'încasat':'plătit'} ${fmt(Math.max(0,rem-amt))}.`}</div>`:''}
   <label>Etichete</label><div class="chips">${S.tags.map(t=>`<button type="button" class="chip${QX.tags.includes(t.id)?' on':''}" data-a="qxtag" data-id="${t.id}">${esc(t.name)}</button>`).join('')}<button type="button" class="chip add" data-a="qxnewtag">＋ Etichetă</button></div>
@@ -820,9 +821,11 @@ const ACT={
   fcrec:a=>{syncFC();FC.recur=a.dataset.v==='1';drawFC()},
   fcmain:a=>{syncFC();FC.main=a.dataset.id;FC.cat=isLeaf(FC.main)?FC.main:'';drawFC()},
   fcpick:a=>{syncFC();FC.cat=a.dataset.id;FC.main=top(FC.cat).id;FC.q='';drawFC()},
-  gmore:()=>{if(FC){syncFC();FC.more=true;drawFC()}},
+  gmore:()=>{if(FC&&$('#fcf')){syncFC();FC.more=true;drawFC()}else if(QX){syncQX();QX.more=true;drawQX()}},
   qxk:a=>{syncQX();QX.kind=a.dataset.k;QX.line='';QX.cover='';drawQX()},
-  qxline:a=>{syncQX();QX.line=a.dataset.id;QX.cover='';drawQX()},
+  qxline:a=>{syncQX();QX.line=a.dataset.id;QX.cover='';if(QX.line){QX.pcat='';QX.pmain=''}drawQX()},
+  qxpm:a=>{syncQX();QX.pmain=a.dataset.id;QX.pcat=isLeaf(QX.pmain)?QX.pmain:'';if(QX.pcat)QX.line='';drawQX()},
+  qxpc:a=>{syncQX();QX.pcat=a.dataset.id;QX.pmain=top(QX.pcat).id;QX.line='';drawQX()},
   qxcov:a=>{syncQX();QX.cover=a.dataset.v;drawQX()},
   qxall:()=>{syncQX();QX.showAll=true;drawQX()},
   qxdate:a=>{syncQX();QX.date=a.dataset.v;QX.line=QX.line&&item(QX.line)?.per===keyFor(pd(QX.date),S.cfg.day)?QX.line:'';drawQX()},
@@ -882,6 +885,7 @@ const ACT={
 
 const FORMS={
   qx:f=>{syncQX();const amt=calcEval(QX.amt);if(!amt){shakeEl(f.amt);f.amt.focus();return}
+    if(!QX.line&&QX.pcat){const per=keyFor(pd(QX.date),S.cfg.day),it={id:uid(),kind:QX.kind,per,cat:QX.pcat,name:'',plan:0,note:'',closed:true,rec:''};S.items.push(it);QX.line=it.id;QX.cover='full'}
     const stamp=today()+'T'+new Date().toTimeString().slice(0,5),old=QX.id?S.tx.find(t=>t.id===QX.id):null,l=QX.line&&item(QX.line);
     const t={id:QX.id||uid(),kind:QX.kind,date:QX.date,amt,method:QX.method,note:QX.note.trim(),tags:QX.tags,line:QX.line||'',cat:QX.line?'':(old?.cat||''),created:old?.created||stamp};
     if(old)S.tx[S.tx.indexOf(old)]=t;else S.tx.push(t);
@@ -907,6 +911,7 @@ const FORMS={
     save();const from=CE.from;CE=null;
     if(from==='pick'&&FC){NAV.pop();NAV.pop();FC.cat=c.id;FC.main=top(c.id).id;FC.q='';drawFC()}
     else if(from==='fc'&&FC){NAV.pop();FC.cat=c.id;FC.main=top(c.id).id;drawFC()}
+    else if(from==='qx'&&QX){NAV.pop();QX.pcat=c.id;QX.pmain=top(c.id).id;QX.line='';drawQX()}
     else if(from.startsWith('cat:'))openCat(from.slice(4));
     else closeSheet()},
   rec:(f,fd)=>{const r=S.rec.find(x=>x.id===f.dataset.id),old=r.plan;r.name=fd.get('name').trim();r.plan=calcEval(fd.get('plan'));if(fd.get('apply'))S.items.filter(i=>i.rec===r.id&&i.per>=curKey()).forEach(i=>{if(i.plan===old)i.plan=r.plan;i.name=r.name});save();closeSheet()},
