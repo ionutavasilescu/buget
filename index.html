@@ -760,7 +760,7 @@ function setView(){const c=S.cfg;
   <h3>Scurtătură pentru tranzacții</h3><div class="card"><div class="sub">În aplicația instalată: apăsare lungă pe iconiță → „Tranzacție nouă”. Linkul cu <b>#adauga</b> deschide direct introducerea rapidă; îl poate folosi și o regulă MacroDroid pornită de notificarea ING.</div><button class="btn sm" style="margin-top:10px" data-a="hashtest">Testează scurtătura</button></div>
   <h3>Sincronizare Google</h3>${syncCard()}
   <h3>Date</h3><div class="card"><div class="sub" style="margin-bottom:10px">Șterge datele de pe acest telefon. Dacă sincronizarea e activă, la următoarea sincronizare se trimite și în Google Sheet.</div><button class="btn dng" data-a="reset">Șterge toate datele</button></div>
-  <h3>Import</h3><div class="card"><div class="sub" style="margin-bottom:10px">Adaugă date dintr-un fișier de import (.json). Ce există deja nu se dublează.</div><button class="btn" data-a="impopen">Importă din fișier</button><input type="file" id="impf" accept=".json,application/json" hidden><div class="sub" id="impmsg" style="margin-top:8px"></div></div>`}
+  <h3>Import</h3><div class="card"><div class="sub" style="margin-bottom:10px">Adaugă date dintr-un fișier de import (.json). Ce există deja nu se dublează.</div><button class="btn" data-a="impopen">Importă din fișier</button><input type="file" id="impf" accept=".json,application/json" hidden><div class="sub" id="impmsg" style="margin-top:8px;white-space:pre-line"></div></div>`}
 
 /* Meniu lateral */
 const DM=[['home','Acasă','home'],['rep','Grafice','chart-pie'],['inbox','De încadrat','help-circle'],['cats','Categorii','category'],['rec','Recurente','repeat'],['nom','Nomenclatoare','list-details'],['rem','Remindere','alarm'],['set','Setări','settings']];
@@ -1018,6 +1018,14 @@ function importData(d){
   const tagId=n=>{let t=S.tags.find(x=>x.name===n);if(!t){t={id:uid(),name:n};S.tags.push(t)}return t.id};
   (d.tags||[]).forEach(tagId);
   d.items.forEach(i=>{if(!has(S.items,i.id)&&cat(i.cat)){S.items.push(i);ni++}});
+  if(d.dedupe){const W=d.dedupe.days||3,dd=(a,b)=>Math.abs(pd(a)-pd(b))/864e5,eq=(a,b)=>Math.abs(a-b)<0.005,used=new Set(),skip=[];
+    const pool=S.tx.slice(),win=(e,t)=>e.kind===t.kind&&!used.has(e.id)&&(e.src==='ing'?t.card&&dd(e.date,t.date)<=1:dd(e.date,t.date)<=W);
+    (d.tx||[]).slice().sort((a,b)=>(a.pri||0)-(b.pri||0)||(a.date<b.date?-1:1)).forEach(t=>{if(has(S.tx,t.id))return;
+      const c=pool.filter(e=>win(e,t)).sort((a,b)=>dd(a.date,t.date)-dd(b.date,t.date));let m=c.find(e=>eq(e.amt,t.amt))?[c.find(e=>eq(e.amt,t.amt))]:null;
+      if(!m)for(let i=0;i<c.length&&!m;i++)for(let j=i+1;j<c.length&&!m;j++){if(eq(c[i].amt+c[j].amt,t.amt))m=[c[i],c[j]];else for(let k=j+1;k<c.length&&!m;k++)if(eq(c[i].amt+c[j].amt+c[k].amt,t.amt))m=[c[i],c[j],c[k]]}
+      if(m){m.forEach(e=>used.add(e.id));skip.push(`${dsh(t.date)} · ${t.note} · ${fmtD(t.amt)} → ${m.map(e=>fmtD(e.amt)).join(' + ')}`)}
+      else{const{card,pri,...x}=t;S.tx.push({...x,tags:(t.tags||[]).map(tagId)});nt++}});
+    save();render();return`Import reușit: ${nt} tranzacții noi (în clopoțel), ${skip.length} existau deja și au fost sărite:\n`+skip.join('\n')}
   (d.tx||[]).forEach(t=>{if(!has(S.tx,t.id)&&has(S.items,t.line)){S.tx.push({...t,tags:(t.tags||[]).map(tagId)});nt++}});
   save();render();return`Import reușit: ${ni} cheltuieli/venituri, ${nt} plăți, ${nc} categorii noi.`}
 document.addEventListener('change',e=>{if(e.target.id!=='impf')return;const f=e.target.files[0];if(!f)return;
